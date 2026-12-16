@@ -4,8 +4,8 @@ import { KevinDialogue } from '../../shared/kevin-dialogue/KevinDialogue';
 import { kevinLines } from '../../content/kevin.nl';
 import { IdleTimer } from '../../shared/idle-timer/IdleTimer';
 import { useQrStepTimeout } from '../../shared/useQrStepTimeout';
+import { QR_TIMEOUT_MS } from '../../consts/consts';
 
-const INTRO_QR_TIMEOUT_MS = 0.25 * 60 * 1000;
 const INTRO_NEXT_STEP = 'cables';
 const introLines = [kevinLines.intro1, kevinLines.intro2, kevinLines.intro3, kevinLines.intro4, kevinLines.intro5];
 
@@ -16,7 +16,7 @@ export interface IntroProps {
 export function Intro({ onComplete }: IntroProps) {
   const { qrValue, hasStarted, progress, startTimeoutAndSaveStep } = useQrStepTimeout(
     INTRO_NEXT_STEP,
-    INTRO_QR_TIMEOUT_MS,
+    QR_TIMEOUT_MS,
   );
 
   const handleStepChange = (step: number) => {
