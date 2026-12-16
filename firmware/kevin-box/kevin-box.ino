@@ -1,5 +1,6 @@
 #include "config.h"
 #include "buttons.h"
+#include "commands.h"
 #include "knob.h"
 #include "plugs.h"
 
@@ -11,6 +12,7 @@ void setup() {
 }
 
 void loop() {
+  commandsUpdate();
   buttonsUpdate();
   knobUpdate();
   plugsUpdate();

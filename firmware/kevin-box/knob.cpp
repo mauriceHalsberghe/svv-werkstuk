@@ -13,6 +13,9 @@ static bool swLastState;
 static unsigned long swLastChange;
 static bool locked;
 static unsigned long lockedAt;
+static unsigned long lockMs;   // how long the current lock lasts
+static uint32_t lockColor;     // color of the lit LEDs while locked
+static bool clearAfterLock;    // correct answer: the strip goes dark when the lock ends
 
 // Fractional rotation accumulator:
 // 24 encoder clicks = KNOB_NUM_LEDS increments.
@@ -36,7 +39,7 @@ static uint8_t readAB() {
 
 static void showLeds() {
   uint32_t color = locked
-    ? Adafruit_NeoPixel::Color(KNOB_LOCK_COLOR_R, KNOB_LOCK_COLOR_G, KNOB_LOCK_COLOR_B)
+    ? lockColor
     : Adafruit_NeoPixel::Color(KNOB_COLOR_R, KNOB_COLOR_G, KNOB_COLOR_B);
 
   for (uint8_t i = 0; i < KNOB_NUM_LEDS; i++) {
@@ -52,6 +55,15 @@ static void announce() {
   Serial.println(count);
 }
 
+static void startLock(unsigned long ms, uint32_t color, bool clearAfter) {
+  locked = true;
+  lockedAt = millis();
+  lockMs = ms;
+  lockColor = color;
+  clearAfterLock = clearAfter;
+  showLeds();
+}
+
 static void updateSwitch() {
   bool state = digitalRead(KNOB_SW_PIN);
 
@@ -61,9 +73,11 @@ static void updateSwitch() {
   swLastChange = millis();
 
   if (state == LOW && !locked && count > 0) {
-    locked = true;
-    lockedAt = millis();
-    showLeds();
+    startLock(
+      KNOB_LOCK_MS,
+      Adafruit_NeoPixel::Color(KNOB_LOCK_COLOR_R, KNOB_LOCK_COLOR_G, KNOB_LOCK_COLOR_B),
+      false
+    );
     Serial.print("lock ");
     Serial.println(count);
   }
@@ -81,6 +95,8 @@ void knobBegin() {
   swLastState = HIGH;
   swLastChange = 0;
   locked = false;
+  lockMs = KNOB_LOCK_MS;
+  clearAfterLock = false;
 
   strip.begin();
   strip.setBrightness(KNOB_BRIGHTNESS);
@@ -91,9 +107,15 @@ void knobBegin() {
 void knobUpdate() {
   updateSwitch();
 
-  if (locked && millis() - lockedAt >= KNOB_LOCK_MS) {
+  if (locked && millis() - lockedAt >= lockMs) {
     locked = false;
-    showLeds();
+
+    if (clearAfterLock) {
+      clearAfterLock = false;
+      knobReset();  // prints "knob 0" and switches the LEDs off
+    } else {
+      showLeds();
+    }
   }
 
   uint8_t ab = readAB();
@@ -153,10 +175,19 @@ void knobUpdate() {
   }
 }
 
+void knobResult(bool correct) {
+  uint32_t color = correct
+    ? Adafruit_NeoPixel::Color(KNOB_CORRECT_COLOR_R, KNOB_CORRECT_COLOR_G, KNOB_CORRECT_COLOR_B)
+    : Adafruit_NeoPixel::Color(KNOB_WRONG_COLOR_R, KNOB_WRONG_COLOR_G, KNOB_WRONG_COLOR_B);
+
+  startLock(KNOB_RESULT_MS, color, correct);
+}
+
 void knobReset() {
   quarterSteps = 0;
   rotationUnits = 0;
   count = 0;
   locked = false;
+  clearAfterLock = false;
   announce();
 }

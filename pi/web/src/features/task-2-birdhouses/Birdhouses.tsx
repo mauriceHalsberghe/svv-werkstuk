@@ -5,10 +5,12 @@ import { IdleTimer } from '../../shared/idle-timer/IdleTimer';
 import { KevinDialogue } from '../../shared/kevin-dialogue/KevinDialogue';
 import { KevinSpeech } from '../../shared/kevin-speech/KevinSpeech';
 import { Screen } from '../../shared/screen/Screen';
+import { sendHardwareCommand, useHardware } from '../../shared/useHardware';
 import { useInput } from '../../shared/useInput';
 import { useQrStepTimeout } from '../../shared/useQrStepTimeout';
 import { kevinLines } from '../../content/kevin.nl';
 import { QR_TIMEOUT_MS } from '../../consts/consts';
+import './Birdhouses.css';
 
 const BIRDHOUSES_NEXT_STEP = 'hill';
 const birdhousesSuccessLines = [
@@ -16,6 +18,9 @@ const birdhousesSuccessLines = [
     kevinLines.birdhouses1,
     kevinLines.birdhouses2,
 ];
+
+// Number of birdhouses in the area
+const CORRECT_COUNT = 11;
 
 export interface Task2BirdhousesProps {
     value?: number;
@@ -25,6 +30,7 @@ export interface Task2BirdhousesProps {
 
 export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesProps) {
     const [phase, setPhase] = useState<'intro' | 'counting' | 'success'>('intro');
+    const [wrong, setWrong] = useState(false);
     const { qrValue, hasStarted, progress, startTimeoutAndSaveStep } = useQrStepTimeout(
         BIRDHOUSES_NEXT_STEP,
         QR_TIMEOUT_MS,
@@ -33,12 +39,23 @@ export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesP
     const effectivePhase = status === 'correct' ? 'success' : phase;
 
     useInput((action) => {
-        if (action !== 'ok' || effectivePhase === 'success') return;
-        if (effectivePhase === 'intro') {
-            setPhase('counting');
-        } else {
-            // TODO: Trigger completion from firmware encoder validation instead of the green button.
+        if (action !== 'ok' || effectivePhase !== 'intro') return;
+        // The count starts at 0 every time the task starts
+        sendHardwareCommand({ type: 'knob', mode: 'reset' });
+        setPhase('counting');
+    });
+
+    useHardware((event) => {
+        // Pressing the knob locks in the answer
+        if (event.type !== 'knobLock' || effectivePhase !== 'counting') return;
+
+        if (event.value === CORRECT_COUNT) {
+            sendHardwareCommand({ type: 'knob', mode: 'correct' });
+            setWrong(false);
             setPhase('success');
+        } else {
+            sendHardwareCommand({ type: 'knob', mode: 'wrong' });
+            setWrong(true);
         }
     });
 
@@ -48,7 +65,7 @@ export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesP
         }
     };
 
-    const countingText = status === 'wrong'
+    const countingText = wrong || status === 'wrong'
         ? kevinLines.birdhousesWrong
         : kevinLines.birdhousesTurn;
 
@@ -71,13 +88,17 @@ export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesP
                         />
                     )}
                 </>
-            ) : (
+            ) : effectivePhase === 'intro' ? (
                 <>
                     <div className="screen__speech">
-                        <KevinSpeech text={effectivePhase === 'intro' ? kevinLines.birdhousesIntro : countingText} />
+                        <KevinSpeech text={kevinLines.birdhousesIntro} />
                     </div>
                     <ButtonHints labels={{ ok: 'Volgende' }} />
                 </>
+            ) : (
+                <div className="screen__speech">
+                    <KevinSpeech text={countingText} />
+                </div>
             )}
         </Screen>
     );

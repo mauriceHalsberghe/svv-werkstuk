@@ -4,6 +4,8 @@
 static uint8_t current[NUM_PLUGS];   // latest scan
 static uint8_t reported[NUM_PLUGS];  // last state sent to the Pi
 static unsigned long changedAt;
+static unsigned long lastAnnounce;
+
 
 // Pulls one cable LOW and returns the jack that follows (0 = none).
 // The other cables stay inputs, so two outputs can never short each other.
@@ -58,10 +60,14 @@ void plugsUpdate() {
     changedAt = millis();
     return;
   }
-
+  
   if (millis() - changedAt < PLUG_STABLE_MS) return;
-  if (memcmp(current, reported, sizeof(current)) == 0) return;
+
+  // Send a change right away, otherwise repeat the state once per second
+  bool differs = memcmp(current, reported, sizeof(current)) != 0;
+  if (!differs && millis() - lastAnnounce < 1000) return;
 
   memcpy(reported, current, sizeof(current));
   announce();
+  lastAnnounce = millis();
 }

@@ -31,7 +31,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function persistCurrentTeam(team: CurrentTeam): void {
-    localStorage.setItem(CURRENT_TEAM_KEY, JSON.stringify(team));
+    sessionStorage.setItem(CURRENT_TEAM_KEY, JSON.stringify(team));
     window.dispatchEvent(new Event(CURRENT_TEAM_CHANGE_EVENT));
 }
 
@@ -56,7 +56,7 @@ export function saveCurrentTeam(
 }
 
 export function loadCurrentTeam(): CurrentTeam | null {
-    const value = localStorage.getItem(CURRENT_TEAM_KEY);
+    const value = sessionStorage.getItem(CURRENT_TEAM_KEY);
     if (value === null) return null;
 
     let parsed: unknown;
@@ -110,6 +110,6 @@ export function updateCurrentTeamProgress(progress: CurrentTeamProgress): void {
 }
 
 export function clearCurrentTeam(): void {
-    localStorage.removeItem(CURRENT_TEAM_KEY);
+    sessionStorage.removeItem(CURRENT_TEAM_KEY);
     window.dispatchEvent(new Event(CURRENT_TEAM_CHANGE_EVENT));
 }

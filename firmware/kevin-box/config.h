@@ -25,12 +25,24 @@ constexpr uint8_t KNOB_COLOR_R = 5;
 constexpr uint8_t KNOB_COLOR_G = 5;
 constexpr uint8_t KNOB_COLOR_B = 255;
 
-// Feedback after pressing the knob: the LEDs turn this color and turning is
-// ignored for KNOB_LOCK_MS. (Not green: only the Pi knows if it is correct.)
+// Pressing the knob: the lit LEDs turn white while the Pi checks the answer
+// (normally a few ms). If no answer comes, the lock ends after KNOB_LOCK_MS so
+// the knob can never get stuck. Turning is ignored while locked.
 constexpr unsigned long KNOB_LOCK_MS = 1500;
 constexpr uint8_t KNOB_LOCK_COLOR_R = 255;
 constexpr uint8_t KNOB_LOCK_COLOR_G = 255;
 constexpr uint8_t KNOB_LOCK_COLOR_B = 255;
+
+// The Pi's answer ("knob correct" / "knob wrong"): the lit LEDs turn green or
+// red for KNOB_RESULT_MS. After a correct answer the strip then goes dark
+// (count back to 0). After a wrong one it shows the count again.
+constexpr unsigned long KNOB_RESULT_MS = 2500;
+constexpr uint8_t KNOB_CORRECT_COLOR_R = 0;
+constexpr uint8_t KNOB_CORRECT_COLOR_G = 255;
+constexpr uint8_t KNOB_CORRECT_COLOR_B = 0;
+constexpr uint8_t KNOB_WRONG_COLOR_R = 255;
+constexpr uint8_t KNOB_WRONG_COLOR_G = 0;
+constexpr uint8_t KNOB_WRONG_COLOR_B = 0;
 
 
 // ---- Banana plugs: 4 cables into 4 jacks ----

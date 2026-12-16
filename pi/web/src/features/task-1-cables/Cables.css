@@ -1,0 +1,66 @@
+.task1-cables {
+    --cable-red: #e63946;
+    --cable-yellow: #f6c933;
+    --cable-green: #2fb36d;
+    --cable-blue: #2f7de1;
+    --cable-row-bg: color-mix(in srgb, currentColor 6%, transparent);
+    --cable-row-border: color-mix(in srgb, currentColor 30%, transparent);
+    --cable-empty-border: color-mix(in srgb, currentColor 50%, transparent);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-height: 0;
+}
+
+/* One row per physical jack, in the same order */
+.cable-plugs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: min(26rem, 90%);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.4rem, 2vh, 0.75rem);
+}
+
+.cable-plugs__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: clamp(0.3rem, 1.5vh, 0.75rem) 1.25rem;
+    font-size: clamp(1.25rem, 5vh, 2rem);
+    font-weight: 700;
+    border: 2px solid var(--cable-row-border);
+    border-radius: 0.75rem;
+    background: var(--cable-row-bg);
+}
+
+/* Circle showing which cable is plugged into this jack */
+.cable-plugs__dot {
+    flex-shrink: 0;
+    width: clamp(2rem, 10vh, 3.5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid rgba(0, 0, 0, 0.2); /* thin ring so yellow shows on white */
+    transition: background-color 150ms ease-out;
+}
+
+.cable-plugs__dot--red { background-color: var(--cable-red); }
+.cable-plugs__dot--yellow { background-color: var(--cable-yellow); }
+.cable-plugs__dot--green { background-color: var(--cable-green); }
+.cable-plugs__dot--blue { background-color: var(--cable-blue); }
+
+/* Nothing plugged in */
+.cable-plugs__dot--empty {
+    border-style: dashed;
+    border-color: var(--cable-empty-border);
+    background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cable-plugs__dot { transition: none; }
+}
