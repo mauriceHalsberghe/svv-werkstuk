@@ -30,6 +30,10 @@ export function Login() {
     const [selection, setSelection] = useState<AvatarSelection>(randomAvatarSelection);
     const [team, setTeam] = useState<Team | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // Counts failed logins for an unknown team: Kevin then says loginWrong.
+    // Used as a key so Kevin says it again on every new failed try.
+    const [wrongTries, setWrongTries] = useState(0);
+    const [showWrong, setShowWrong] = useState(false);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const requestRef = useRef(false);
     const navigate = useNavigate();
@@ -38,23 +42,15 @@ export function Login() {
         if (requestRef.current) return;
 
         if (phase === 'welcome') {
-            if (action === 'undo') {
-                navigate('/');
-            } else if (action === 'ok') {
-                setPhase('build');
-            }
+            if (action === 'undo') navigate('/');
             return;
         }
 
-        if (phase === 'done') {
-            if (action === 'ok' && team) {
-                navigate(routeForStep(team.step), { replace: true });
-            }
-            return;
-        }
+        if (phase === 'done') return;
 
         if (action === 'undo') {
             setError(null);
+            setShowWrong(false);
             setPhase('welcome');
             return;
         }
@@ -82,7 +78,13 @@ export function Login() {
             setTeam(result);
             setPhase('done');
         }).catch((requestError: unknown) => {
-            setError(teamApiErrorMessage(requestError instanceof ApiError ? requestError.code : ''));
+            const code = requestError instanceof ApiError ? requestError.code : '';
+            if (code === 'team_not_found') {
+                setWrongTries((tries) => tries + 1);
+                setShowWrong(true);
+            } else {
+                setError(teamApiErrorMessage(code));
+            }
         }).finally(() => {
             requestRef.current = false;
             setIsLoggingIn(false);
@@ -95,29 +97,36 @@ export function Login() {
 
     const screenClass = phase === 'build' ? 'team login login--build' : 'team login';
     const buttonLabels = phase === 'welcome'
-        ? { undo: ui.loginBack, ok: 'Volgende' }
+        ? { undo: ui.loginBack }
         : phase === 'done'
-            ? { ok: 'Volgende' }
-            : {
-                undo: ui.loginBack,
-                a1: ui.color,
-                a2: ui.animal,
-                a3: ui.object,
-                ok: isLoggingIn ? ui.loggingIn : ui.loginConfirm,
-            };
+            ? {}
+            : isLoggingIn
+                // No input while the team is being checked
+                ? {}
+                : {
+                    undo: ui.loginBack,
+                    a1: ui.color,
+                    a2: ui.animal,
+                    a3: ui.object,
+                    ok: ui.loginConfirm,
+                };
 
     return (
         <Screen className={screenClass}>
             {phase === 'welcome' && (
                 <div className="screen__speech">
-                    <KevinSpeech text={kevinLines.loginWelcome} />
+                    <KevinSpeech text={kevinLines.loginWelcome} onFinished={() => setPhase('build')} />
                 </div>
             )}
 
             {phase === 'build' && (
                 <>
                     <div className="login__banner">
-                        <KevinSpeech text={kevinLines.loginPrompt} />
+                        {showWrong ? (
+                            <KevinSpeech key={wrongTries} text={kevinLines.loginWrong} />
+                        ) : (
+                            <KevinSpeech text={kevinLines.loginPrompt} />
+                        )}
                     </div>
                     <TeamAvatarPicker selection={selection} />
                     {error && <p className="team__error" role="alert">{error}</p>}
@@ -128,7 +137,12 @@ export function Login() {
             {phase === 'done' && (
                 <>
                     <div className="login__banner">
-                        <KevinSpeech text={kevinLines.loginDone} />
+                        <KevinSpeech
+                            text={kevinLines.loginDone}
+                            onFinished={() => {
+                                if (team) navigate(routeForStep(team.step), { replace: true });
+                            }}
+                        />
                     </div>
                     {confirmedAppearance && (
                         <div className="team__avatar-frame">

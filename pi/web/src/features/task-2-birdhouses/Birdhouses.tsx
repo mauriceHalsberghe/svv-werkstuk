@@ -6,7 +6,6 @@ import { KevinDialogue } from '../../shared/kevin-dialogue/KevinDialogue';
 import { KevinSpeech } from '../../shared/kevin-speech/KevinSpeech';
 import { Screen } from '../../shared/screen/Screen';
 import { sendHardwareCommand, useHardware } from '../../shared/useHardware';
-import { useInput } from '../../shared/useInput';
 import { useQrStepTimeout } from '../../shared/useQrStepTimeout';
 import { kevinLines } from '../../content/kevin.nl';
 import { QR_TIMEOUT_MS } from '../../consts/consts';
@@ -38,12 +37,13 @@ export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesP
 
     const effectivePhase = status === 'correct' ? 'success' : phase;
 
-    useInput((action) => {
-        if (action !== 'ok' || effectivePhase !== 'intro') return;
+    // Counting starts by itself once Kevin has asked the question
+    const startCounting = () => {
+        if (effectivePhase !== 'intro') return;
         // The count starts at 0 every time the task starts
         sendHardwareCommand({ type: 'knob', mode: 'reset' });
         setPhase('counting');
-    });
+    };
 
     useHardware((event) => {
         // Pressing the knob locks in the answer
@@ -91,14 +91,18 @@ export function Birdhouses({ status = 'counting', onComplete }: Task2BirdhousesP
             ) : effectivePhase === 'intro' ? (
                 <>
                     <div className="screen__speech">
-                        <KevinSpeech text={kevinLines.birdhousesIntro} />
+                        <KevinSpeech text={kevinLines.birdhousesIntro} onFinished={startCounting} />
                     </div>
-                    <ButtonHints labels={{ ok: 'Volgende' }} />
+                    <ButtonHints labels={{}} />
                 </>
             ) : (
-                <div className="screen__speech">
-                    <KevinSpeech text={countingText} />
-                </div>
+                <>
+                    <div className="screen__speech">
+                        <KevinSpeech text={countingText} />
+                    </div>
+                    {/* Only the knob counts here, so no button has a label */}
+                    <ButtonHints labels={{}} />
+                </>
             )}
         </Screen>
     );

@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useInput } from '../../shared/useInput';
 import { useQrStepTimeout } from '../../shared/useQrStepTimeout';
 import { ButtonHints } from '../../shared/button-hints/ButtonHints';
 import { KevinDialogue } from '../../shared/kevin-dialogue/KevinDialogue';
@@ -16,9 +15,11 @@ import { loadCurrentTeam } from '../../shared/team';
 const CABLES_NEXT_STEP = 'birdhouses';
 const cablesSuccessLines = [kevinLines.cablesCorrect, kevinLines.cables1, kevinLines.cables2];
 
-const HOLD_MS = 5000;
+// How long the cables must stay the same before Kevin says right or wrong
+const CHECK_DELAY_MS = 3000;
 
-// Same order as the physical jacks
+// Same order as the physical cables (cable 1 = red). The server sends, per
+// jack, the number of the cable in it, so this is indexed by cable number - 1.
 const CABLE_COLORS = ['red', 'yellow', 'green', 'blue'];
 
 type CableColor = 'red' | 'yellow' | 'green' | 'blue';
@@ -40,11 +41,11 @@ function pickVariant() {
         const assigned: Record<string, number> = JSON.parse(
             localStorage.getItem(VARIANT_STORE_KEY) ?? '{}',
         );
-        if (!(teamId in assigned)) {
+        if (!Number.isInteger(assigned[teamId])) {
             assigned[teamId] = Object.keys(assigned).length;
             localStorage.setItem(VARIANT_STORE_KEY, JSON.stringify(assigned));
         }
-        return VARIANTS[assigned[teamId] % VARIANTS.length];
+        return VARIANTS[Math.abs(assigned[teamId]) % VARIANTS.length];
     } catch (error) {
         console.error('Could not pick a cable variant.', error);
         return VARIANTS[0];
@@ -60,6 +61,10 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
     const [started, setStarted] = useState(false);
     const [solved, setSolved] = useState(false);
     const [plugs, setPlugs] = useState<number[]>([0, 0, 0, 0]);
+    // The first plugs state this screen gets may be cables the previous family
+    // left in. Only a change after that counts as this family's answer.
+    const [touched, setTouched] = useState(false);
+    const baseline = useRef<string | null>(null);
     const { qrValue, hasStarted, progress, startTimeoutAndSaveStep } = useQrStepTimeout(
         CABLES_NEXT_STEP,
         QR_TIMEOUT_MS,
@@ -67,22 +72,35 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
 
     const isSolved = solved || status === 'correct';
     const [variant] = useState(pickVariant);
-    const isCorrect = variant.every(([, color], i) => CABLE_COLORS[plugs[i] - 1] === color);
-
-    useInput((action) => {
-        if (action === 'ok') setStarted(true);
-    });
+    const isCorrect =
+        touched && variant.every(([, color], i) => CABLE_COLORS[plugs[i] - 1] === color);
+    const allPlugged = plugs.length === variant.length && plugs.every((cable) => cable > 0);
+    const plugsKey = plugs.join(',');
+    const looksWrong = started && touched && allPlugged && !isCorrect;
+    // The plug combination Kevin called wrong; moving a cable hides the message
+    const [wrongKey, setWrongKey] = useState<string | null>(null);
+    const isWrong = status === 'wrong' || (looksWrong && wrongKey === plugsKey);
 
     useHardware((event) => {
-        if (event.type === 'plugs') setPlugs(event.plugs);
+        if (event.type !== 'plugs') return;
+        const key = event.plugs.join(',');
+        if (baseline.current === null) baseline.current = key;
+        else if (key !== baseline.current) setTouched(true);
+        setPlugs(event.plugs);
     });
 
-    // Unplugging within 5 seconds cancels the timer
+    // Changing a cable before the delay is over restarts the check
     useEffect(() => {
         if (!started || !isCorrect || isSolved) return;
-        const timer = setTimeout(() => setSolved(true), HOLD_MS);
+        const timer = setTimeout(() => setSolved(true), CHECK_DELAY_MS);
         return () => clearTimeout(timer);
     }, [started, isCorrect, isSolved]);
+
+    useEffect(() => {
+        if (!looksWrong || isSolved) return;
+        const timer = setTimeout(() => setWrongKey(plugsKey), CHECK_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [looksWrong, isSolved, plugsKey]);
 
     const handleStepChange = (step: number) => {
         if (step === cablesSuccessLines.length - 1) {
@@ -115,7 +133,7 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
         <Screen className="task1-cables">
             {started ? (
                 <>
-                    {status === 'wrong' && (
+                    {isWrong && (
                         <div className="screen__speech">
                             <KevinSpeech text={kevinLines.cablesWrong} />
                         </div>
@@ -135,13 +153,16 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
                             );
                         })}
                     </ul>
+                    {/* Only the cables count here, so no button has a label */}
+                    <ButtonHints labels={{}} />
                 </>
             ) : (
                 <>
                     <div className="screen__speech">
-                        <KevinSpeech text={kevinLines.cablesIntro} />
+                        {/* The task starts by itself once Kevin has explained it */}
+                        <KevinSpeech text={kevinLines.cablesIntro} onFinished={() => setStarted(true)} />
                     </div>
-                    <ButtonHints labels={{ ok: 'Volgende' }} />
+                    <ButtonHints labels={{}} />
                 </>
             )}
         </Screen>

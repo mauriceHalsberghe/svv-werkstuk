@@ -15,24 +15,32 @@ export interface KevinDialogueProps {
 
 export function KevinDialogue({ lines, title, lastLineContent, onStepChange, onComplete }: KevinDialogueProps) {
     const [step, setStep] = useState(0);
+    const isLastLine = step >= lines.length - 1;
+
+    const goToStep = (nextStep: number) => {
+        setStep(nextStep);
+        onStepChange?.(nextStep);
+    };
+
+    // Kevin moves to the next line by himself when he is done talking.
+    // The last line stays on screen (it often has a QR code).
+    const handleLineFinished = () => {
+        if (!isLastLine) goToStep(step + 1);
+    };
 
     useInput((action) => {
+        // Red: hear the previous line again
         if (action === 'undo' && step > 0) {
-            const previousStep = Math.max(0, step - 1);
-            setStep(previousStep);
-            onStepChange?.(previousStep);
-        } else if (action === 'ok') {
-            if (step < lines.length - 1) {
-                const nextStep = Math.min(lines.length - 1, step + 1);
-                setStep(nextStep);
-                onStepChange?.(nextStep);
-            } else {
-                onComplete?.();
-            }
+            goToStep(step - 1);
+        } else if (action === 'ok' && isLastLine) {
+            onComplete?.();
         }
     });
 
     if (lines.length === 0) return null;
+
+    // ok only does something on the last line, when the screen handles onComplete
+    const canGoNext = isLastLine && onComplete !== undefined;
 
     return (
         <div className={[
@@ -40,7 +48,12 @@ export function KevinDialogue({ lines, title, lastLineContent, onStepChange, onC
             lastLineContent && step === lines.length - 1 ? 'kevin-dialogue--with-end-content' : '',
         ].filter(Boolean).join(' ')}>
             <div className="screen__speech">
-                <KevinSpeech title={title} text={lines[step]} />
+                <KevinSpeech
+                    key={step}
+                    title={title}
+                    text={lines[step]}
+                    onFinished={handleLineFinished}
+                />
             </div>
             {lastLineContent && step === lines.length - 1 && (
                 <div className="kevin-dialogue__qr" aria-label="QR-code">
@@ -50,7 +63,7 @@ export function KevinDialogue({ lines, title, lastLineContent, onStepChange, onC
             <ButtonHints
                 labels={{
                     ...(step > 0 ? { undo: 'Terug' } : {}),
-                    ok: 'Volgende',
+                    ...(canGoNext ? { ok: 'Volgende' } : {}),
                 }}
             />
         </div>

@@ -2,24 +2,66 @@ import { useEffect, useRef, useState } from 'react';
 import { getKevinAudioSrc } from '../../content/kevin.nl';
 import './KevinSpeech.css';
 
+// Pause after Kevin stops talking, before onFinished
+const AFTER_SPEECH_MS = 800;
+
+// Without audio (missing file, autoplay blocked) give people time to read
+function readingTimeMs(text: string): number {
+    const words = text.trim().split(/\s+/).length;
+    return Math.max(2500, words * 400);
+}
+
 interface KevinSpeechProps {
     title?: string;
     text: string;
     audioSrc?: string;
     onSpeakingChange?: (speaking: boolean) => void;
     mood?: 'neutral' | 'angry';
+    // Called once when Kevin is done with this line (audio ended, or reading time passed)
+    onFinished?: () => void;
 }
 
-export function KevinSpeech({ text, title, audioSrc, onSpeakingChange, mood = 'neutral' }: KevinSpeechProps) {
+export function KevinSpeech({
+    text,
+    title,
+    audioSrc,
+    onSpeakingChange,
+    mood = 'neutral',
+    onFinished,
+}: KevinSpeechProps) {
     const resolvedAudioSrc = audioSrc ?? getKevinAudioSrc(text);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const onSpeakingChangeRef = useRef(onSpeakingChange);
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState<{ src: string; value: number }>({ src: '', value: 0 });
+    const onFinishedRef = useRef(onFinished);
+    const textRef = useRef(text);
+    const finishTimerRef = useRef<number | undefined>(undefined);
 
     useEffect(() => {
         onSpeakingChangeRef.current = onSpeakingChange;
-    }, [onSpeakingChange]);
+        onFinishedRef.current = onFinished;
+        textRef.current = text;
+    });
+
+    // Plan onFinished; a newer plan replaces an older one
+    const scheduleFinish = (delayMs: number) => {
+        window.clearTimeout(finishTimerRef.current);
+        finishTimerRef.current = window.setTimeout(() => onFinishedRef.current?.(), delayMs);
+    };
+
+    // A new line cancels the plan of the previous one. A line without audio
+    // finishes after its reading time.
+    useEffect(() => {
+        if (!resolvedAudioSrc) {
+            window.clearTimeout(finishTimerRef.current);
+            finishTimerRef.current = window.setTimeout(
+                () => onFinishedRef.current?.(),
+                readingTimeMs(text),
+            );
+        }
+        return () => window.clearTimeout(finishTimerRef.current);
+    }, [text, resolvedAudioSrc]);
 
     useEffect(() => {
         const audio = audioRef.current;
@@ -28,20 +70,31 @@ export function KevinSpeech({ text, title, audioSrc, onSpeakingChange, mood = 'n
             return;
         }
 
+        let cancelled = false;
         const playPromise = audio.play();
         if (playPromise !== undefined) {
             playPromise.catch((error: unknown) => {
+                if (cancelled) return;
                 setIsPlaying(false);
                 // Browsers may block autoplay before the first user interaction during dev.
-                if (error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError')) {
+                if (error instanceof DOMException && error.name === 'AbortError') {
+                    // The line changed while starting; the new line takes over
                     onSpeakingChangeRef.current?.(false);
                     return;
                 }
+                onSpeakingChangeRef.current?.(false);
+                window.clearTimeout(finishTimerRef.current);
+                finishTimerRef.current = window.setTimeout(
+                    () => onFinishedRef.current?.(),
+                    readingTimeMs(textRef.current),
+                );
+                if (error instanceof DOMException && error.name === 'NotAllowedError') return;
                 console.error('Could not play Kevin audio.', error);
             });
         }
 
         return () => {
+            cancelled = true;
             audio.pause();
             setIsPlaying(false);
             onSpeakingChangeRef.current?.(false);
@@ -97,7 +150,10 @@ export function KevinSpeech({ text, title, audioSrc, onSpeakingChange, mood = 'n
                                 setIsPlaying(false);
                                 setProgress({ src: resolvedAudioSrc, value: 1 });
                                 onSpeakingChange?.(false);
+                                scheduleFinish(AFTER_SPEECH_MS);
                             }}
+                            // Missing or broken file: fall back to reading time
+                            onError={() => scheduleFinish(readingTimeMs(text))}
                         />
                         <div
                             className="kevin-speech__audio"

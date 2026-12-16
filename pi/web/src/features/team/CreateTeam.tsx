@@ -144,14 +144,16 @@ export function CreateTeam() {
             {isCreating && <p className="team__subtitle" role="status">{ui.creatingTeam}</p>}
 
             <ButtonHints
-                labels={createdTeam
+                labels={createdTeam || isCreating
+                    // No input while saving or after the team is made
                     ? {}
                     : {
                         undo: 'Vorige',
                         a1: ui.color,
                         a2: ui.animal,
                         a3: ui.object,
-                        ok: isCreating ? ui.creatingTeam : 'Volgende',
+                        // ok does nothing when every avatar is taken
+                        ...(canCreate ? { ok: 'Volgende' } : {}),
                     }}
             />
         </Screen>

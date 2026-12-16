@@ -9,6 +9,7 @@ export const kevinLines = {
     // Inloggen na elke wandeling
     loginWelcome: 'Hallo, speurders! Wie zijn jullie?',
     loginPrompt: 'Kies jullie dier, kleur en voorwerp.',
+    loginWrong: 'Dit team herken ik niet, controleer je keuze en probeer opnieuw.',
     loginDone: 'Mooi! Ik herken jullie meteen. Daar gaan we!',
 
     // Opdracht 1: kabels
