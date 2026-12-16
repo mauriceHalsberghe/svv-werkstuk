@@ -1,0 +1,19 @@
+* {
+    pointer-events: none;
+    user-select: none;
+}
+
+body {
+    font-family: sans-serif;
+    margin: 0;
+    background: #7a7a7a;
+}
+
+#root {
+    position: relative;
+    box-sizing: border-box;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    background: #fff;
+}

@@ -1,0 +1,35 @@
+.login__banner {
+    width: 100%;
+    max-width: 46rem;
+}
+
+.login__banner .kevin-speech {
+    height: auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+}
+
+.login__banner .kevin-speech__kevin {
+    width: 5rem;
+    height: 5rem;
+    max-width: 5rem;
+    max-height: 5rem;
+    flex: 0 0 auto;
+}
+
+.login__banner .kevin-speech__content {
+    flex: 1;
+    margin-top: 0;
+}
+
+.login--build .team__avatar-frame {
+    width: 8.5rem;
+    border-width: 6px;
+}
+
+.login--build .team__options {
+    height: 4.5rem;
+    min-height: 4.5rem;
+    margin-top: 0;
+}

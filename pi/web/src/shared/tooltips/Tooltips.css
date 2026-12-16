@@ -1,0 +1,7 @@
+.tooltip__text {
+    max-width: 100%;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.1;
+}

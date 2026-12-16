@@ -1,0 +1,7 @@
+.screen-overlay {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding: 1rem;
+    background: rgb(255 255 255 / 90%);
+}

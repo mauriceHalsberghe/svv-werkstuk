@@ -1,0 +1,103 @@
+.team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2vh 1vw 0;
+    gap: 1rem;
+}
+
+.team__heading {
+    margin: 0;
+    font-size: 1.8rem;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.team__avatar-frame {
+    box-sizing: border-box;
+    display: flex;
+    width: 178px;
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f8f8f8;
+    border: 8px solid #a9a9a9;
+}
+
+.team__avatar-frame .avatar {
+    width: 76%;
+    height: 76%;
+    min-width: 0;
+    min-height: 0;
+}
+
+.team__options {
+    box-sizing: border-box;
+    display: flex;
+    width: 464px;
+    height: 22vh;
+    min-height: 5rem;
+    max-height: 10rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1vh;
+}
+
+.team__item {
+    box-sizing: border-box;
+    display: flex;
+    height: 100%;
+    min-width: 0;
+    flex: 1;
+    align-items: stretch;
+    justify-content: stretch;
+    border: 2px solid #3b3b3b;
+    border-radius: 0.7rem;
+    .item {
+        box-sizing: border-box;
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
+        padding: 0.4rem;
+        font-size: 17px;
+        text-align: center;
+        border-radius: 0.7rem;
+    }
+}
+
+.team__item .item--pressed {
+    animation: item-press 200ms ease-in-out;
+}
+
+@keyframes item-press {
+    0%,
+    100% {
+        background-color: transparent;
+    }
+
+    20%,
+    60% {
+        background-color: #d9d9d9;
+    }
+}
+
+.team__title {
+    margin: 1.5vh 0 0;
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+.team__subtitle {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.team__error {
+    margin: 0;
+    color: #b00020;
+}

@@ -1,0 +1,1 @@
+export { animals, colors, objects } from '../shared/avatar/avatarOptions';

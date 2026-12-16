@@ -1,0 +1,34 @@
+.home {
+    padding-top: 1px;
+}
+
+.home__title {
+    font-size: 3rem;
+    text-align: center;
+}
+
+.home__main {
+    margin-top: 20vh;
+    display: flex;
+    gap: 3rem;
+    justify-content: center;
+}
+
+.home__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    min-width: 30vw;
+}
+
+.home__quote {
+    color: gray;
+    margin: 0;
+    font-size: 2rem;
+}
+
+.home__subtitle {
+    margin: 0;
+    font-size: 2.5rem;
+}

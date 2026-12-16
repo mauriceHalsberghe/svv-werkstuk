@@ -1,0 +1,12 @@
+.kevin-dialogue {
+    position: absolute;
+    inset: 0;
+}
+
+.kevin-dialogue__qr {
+    position: absolute;
+    width: 8rem;
+    aspect-ratio: 1;
+    right: 10rem;
+    bottom: 7rem;
+}

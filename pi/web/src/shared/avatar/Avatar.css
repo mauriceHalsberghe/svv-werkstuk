@@ -1,0 +1,26 @@
+.avatar {
+    position: relative;
+    min-width: 10rem;
+    min-height: 10rem;
+}
+
+.avatar-icon,
+.avatar-object {
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+}
+
+.avatar-icon {
+    width: 100%;
+    height: 100%;
+}
+
+.avatar-object {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
