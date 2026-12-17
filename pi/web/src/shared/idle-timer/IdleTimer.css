@@ -12,11 +12,11 @@
     left: 1rem;
     height: 0.25rem;
     overflow: hidden;
-    border: 2px solid #4b4b4b;
+    border: 2px solid #0E6B4F;
     border-radius: 1rem;
     background: #fff;
 }
 
 .idle-timer--top .idle-timer__value {
-    background: #2687437e;
+    background: #3A9A4A;
 }

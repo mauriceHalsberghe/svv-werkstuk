@@ -59,3 +59,24 @@
     background: #2b4527;
 }
 
+
+/* Text below Kevin, for narrow spaces */
+.kevin-speech--column {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+}
+
+.kevin-speech--column .kevin-speech__kevin {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 10rem;
+    flex-shrink: 0;
+}
+
+.kevin-speech--column .kevin-speech__content {
+    width: 100%;
+    margin-top: 0;
+}

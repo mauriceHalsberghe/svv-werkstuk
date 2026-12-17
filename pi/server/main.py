@@ -93,20 +93,26 @@ async def fake(request):
     return web.Response(text=f"sent {action}\n")
 
 
+# Files in public/ (audio, images) keep the same name in every build, so the
+# browser must re-check them; otherwise Chromium keeps playing an old .mp3.
+# Unchanged files get a cheap 304 reply.
+NO_CACHE = {"Cache-Control": "no-cache"}
+
+
 async def spa(request):
     """Serve a built file if it exists, otherwise index.html (for client-side routes)."""
     rel = request.match_info["tail"]
     candidate = (DIST_DIR / rel).resolve()
 
     if rel and candidate.is_file() and DIST_DIR in candidate.parents:
-        return web.FileResponse(candidate)
+        return web.FileResponse(candidate, headers=NO_CACHE)
 
     # A missing file with an extension (e.g. /assets/typo.svg) is a real 404,
     # not a route for the React router
     if Path(rel).suffix:
         raise web.HTTPNotFound()
 
-    return web.FileResponse(DIST_DIR / "index.html")
+    return web.FileResponse(DIST_DIR / "index.html", headers=NO_CACHE)
 
 
 async def handle_serial_line(text):

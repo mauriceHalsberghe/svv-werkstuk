@@ -13,7 +13,7 @@ export const kevinLines = {
     loginDone: 'Mooi! Ik herken jullie meteen. Daar gaan we!',
 
     // Opdracht 1: kabels
-    cablesIntro: 'Verbind nu de kleurtjes met de juiste maanden.',
+    cablesIntro: 'Verbind nu de kabeltjes links van het scherm. Zorg dat de kleurtjes en maanden juist zijn gelinkt.',
     cablesWrong: 'Hmm, dat klopt nog niet helemaal. Probeer het nog eens!',
     cablesCorrect: 'Juist! Dat hebben jullie goed gedaan.',
     cables1: 'Ga nu naar de vogelhuisjes. Tel ze en onthoud ze goed!',
@@ -21,7 +21,7 @@ export const kevinLines = {
 
     // Opdracht 2: vogelhuisjes tellen
     birdhousesIntro: 'Hoeveel vogelhuisjes hebben jullie geteld?',
-    birdhousesTurn: 'Draai aan het nestje om het aantal te kiezen. Druk erop als jullie zeker zijn.',
+    birdhousesTurn: 'Draai aan het nestje rechts van het scherm om het aantal te kiezen. Druk erop als jullie zeker zijn.',
     birdhousesWrong: 'Dat is niet het juiste aantal. Ga nog eens goed kijken!',
     birdhousesCorrect: 'Dat is juist!',
     birdhouses1: 'Beklim de heuvel, en doe vanaf daar een echte kievit na, door Kie-Wiet Kie-Wiet te roepen!',
@@ -47,7 +47,7 @@ export type KevinLineKey = keyof typeof kevinLines;
 const kevinAudioByText = new Map<string, string>(
     (Object.entries(kevinLines) as [KevinLineKey, string][]).map(([key, text]) => [
         text,
-        `/audio/kevin_voice/${key}.mp3`,
+        `/audio/kevin_voice/${key}.mp3?v=${__BUILD_ID__}`,
     ]),
 );
 

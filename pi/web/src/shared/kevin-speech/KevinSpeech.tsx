@@ -17,6 +17,8 @@ interface KevinSpeechProps {
     audioSrc?: string;
     onSpeakingChange?: (speaking: boolean) => void;
     mood?: 'neutral' | 'angry';
+    // row: text next to Kevin (default). column: text below Kevin, for narrow spaces
+    layout?: 'row' | 'column';
     // Called once when Kevin is done with this line (audio ended, or reading time passed)
     onFinished?: () => void;
 }
@@ -27,6 +29,7 @@ export function KevinSpeech({
     audioSrc,
     onSpeakingChange,
     mood = 'neutral',
+    layout = 'row',
     onFinished,
 }: KevinSpeechProps) {
     const resolvedAudioSrc = audioSrc ?? getKevinAudioSrc(text);
@@ -122,7 +125,11 @@ export function KevinSpeech({
 
     return (
         <section
-            className={`kevin-speech${mood === 'angry' ? ' kevin-speech--angry' : ''}`}
+            className={[
+                'kevin-speech',
+                mood === 'angry' ? 'kevin-speech--angry' : '',
+                layout === 'column' ? 'kevin-speech--column' : '',
+            ].filter(Boolean).join(' ')}
             aria-label="Kevin vertelt"
             aria-live="polite"
         >

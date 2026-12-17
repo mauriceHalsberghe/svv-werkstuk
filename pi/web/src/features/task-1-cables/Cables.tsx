@@ -13,7 +13,8 @@ import { useHardware } from '../../shared/useHardware';
 import { loadCurrentTeam } from '../../shared/team';
 
 const CABLES_NEXT_STEP = 'birdhouses';
-const cablesSuccessLines = [kevinLines.cablesCorrect, kevinLines.cables1, kevinLines.cables2];
+// Kevin says cablesCorrect next to the cables first, then these lines follow
+const cablesNextLines = [kevinLines.cables1, kevinLines.cables2];
 
 // How long the cables must stay the same before Kevin says right or wrong
 const CHECK_DELAY_MS = 3000;
@@ -60,6 +61,8 @@ export interface Task1CablesProps {
 export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
     const [started, setStarted] = useState(false);
     const [solved, setSolved] = useState(false);
+    // True once Kevin has finished saying the "correct" line next to the cables
+    const [correctSaid, setCorrectSaid] = useState(false);
     const [plugs, setPlugs] = useState<number[]>([0, 0, 0, 0]);
     // The first plugs state this screen gets may be cables the previous family
     // left in. Only a change after that counts as this family's answer.
@@ -102,18 +105,24 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
         return () => clearTimeout(timer);
     }, [looksWrong, isSolved, plugsKey]);
 
+    const speechText = isSolved
+        ? kevinLines.cablesCorrect
+        : isWrong
+          ? kevinLines.cablesWrong
+          : '';
+
     const handleStepChange = (step: number) => {
-        if (step === cablesSuccessLines.length - 1) {
+        if (step === cablesNextLines.length - 1) {
             startTimeoutAndSaveStep();
         }
     };
 
-    if (isSolved) {
+    if (isSolved && correctSaid) {
         return (
             <Screen className="task1-cables">
                 <KevinDialogue
                     hasTeamBadge
-                    lines={cablesSuccessLines}
+                    lines={cablesNextLines}
                     lastLineContent={qrValue ? <QRCodeSVG value={qrValue} /> : null}
                     onStepChange={handleStepChange}
                     onComplete={onComplete}
@@ -133,26 +142,32 @@ export function Cables({ status = 'idle', onComplete }: Task1CablesProps) {
         <Screen className="task1-cables">
             {started ? (
                 <>
-                    {isWrong && (
-                        <div className="screen__speech">
-                            <KevinSpeech text={kevinLines.cablesWrong} />
+                    <div className="task1-cables__layout">
+                        {/* Kevin is always there; he only says something when the cables are right or wrong */}
+                        <div className="task1-cables__speech">
+                            <KevinSpeech
+                                key={speechText}
+                                text={speechText}
+                                layout="column"
+                                onFinished={isSolved ? () => setCorrectSaid(true) : undefined}
+                            />
                         </div>
-                    )}
-                    <ul className="cable-plugs">
-                        {variant.map(([month], i) => {
-                            const color = CABLE_COLORS[plugs[i] - 1];
-                            return (
-                                <li key={month} className="cable-plugs__row">
-                                    <span>{month}</span>
-                                    <span
-                                        className={`cable-plugs__dot cable-plugs__dot--${color ?? 'empty'}`}
-                                        role="img"
-                                        aria-label={color ? `Kabel ${plugs[i]}` : 'Geen kabel'}
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ul>
+                        <ul className="cable-plugs">
+                            {variant.map(([month], i) => {
+                                const color = CABLE_COLORS[plugs[i] - 1];
+                                return (
+                                    <li key={month} className="cable-plugs__row">
+                                        <span>{month}</span>
+                                        <span
+                                            className={`cable-plugs__dot cable-plugs__dot--${color ?? 'empty'}`}
+                                            role="img"
+                                            aria-label={color ? `Kabel ${plugs[i]}` : 'Geen kabel'}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
                     {/* Only the cables count here, so no button has a label */}
                     <ButtonHints labels={{}} />
                 </>

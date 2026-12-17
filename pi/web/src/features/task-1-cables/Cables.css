@@ -64,3 +64,23 @@
 @media (prefers-reduced-motion: reduce) {
     .cable-plugs__dot { transition: none; }
 }
+/* Kevin on the left, the cables on the right */
+.task1-cables__layout {
+    position: absolute;
+    inset: 0.5rem 0.5rem 5rem;
+    display: grid;
+    grid-template-columns: 15rem 1fr; /* narrow Kevin column */
+    align-items: center;
+    gap: 1rem;
+}
+
+.task1-cables__speech {
+    height: 100%;
+    min-width: 0;
+}
+
+/* Keep the right edge free for the team badge (top right, about 7rem wide) */
+.task1-cables__layout .cable-plugs {
+    width: auto;
+    margin-right: 7.5rem;
+}
